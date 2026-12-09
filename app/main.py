@@ -68,7 +68,7 @@ log = logging.getLogger("main")
 # 完整接口地图不对公网暴露；本地联调可设 CONTENTCREW_PUBLIC_API_DOCS=1 打开。
 _PUBLIC_API_DOCS = os.environ.get("CONTENTCREW_PUBLIC_API_DOCS") == "1"
 app = FastAPI(
-    title="派活 PaiHuo — 老板派活，店员拍照交差，AI 帮您盯着",
+    title="派活 PaiHuo — 老板会派活，销售就增长",
     docs_url="/docs" if _PUBLIC_API_DOCS else None,
     redoc_url="/redoc" if _PUBLIC_API_DOCS else None,
     openapi_url="/openapi.json" if _PUBLIC_API_DOCS else None,
@@ -143,7 +143,7 @@ async def _unhandled_exception(request, exc: Exception):
     )
 
 APP_NAME = "派活"
-APP_SLOGAN = "老板派活，店员拍照交差，AI 帮您盯着"
+APP_SLOGAN = "老板会派活，销售就增长"
 
 QUIESCENT = os.environ.get("CONTENTCREW_QUIESCENT") == "1"
 VALIDATION = QUIESCENT or os.environ.get("CONTENTCREW_VALIDATION") == "1"
