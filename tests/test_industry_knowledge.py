@@ -7,6 +7,7 @@
 import glob
 import json
 import os
+import re
 import tempfile
 import unittest
 
@@ -301,6 +302,127 @@ class SpecialistPromptInjectionTests(unittest.TestCase):
             bundle.system.index("【交付规则】"),
             bundle.system.index("行业知识底座"),
         )
+
+
+BATCH1_CARD_KEYS = (
+    "16-food-hygiene-prerequisite-programs", "17-haccp-plan-builder",
+    "18-time-temperature-control", "19-sanitation-ssop",
+    "20-employee-health-hygiene", "21-cross-contamination-allergen-control",
+    "22-supplier-receiving-compliance", "23-traceability-recall",
+    "24-food-safety-audit-capa", "25-supplier-sourcing-approval",
+    "26-purchase-spec-bid-comparison", "27-demand-forecast-replenishment",
+    "28-receiving-storage-fefo", "29-inventory-variance-waste",
+    "30-prep-plan-batch-production", "31-central-kitchen-cold-chain",
+)
+
+
+class RoleCardTests(unittest.TestCase):
+    """岗位深挖卡:一人一张,只给本人;方法论按 for_roles 对口,不再靠词面猜。"""
+
+    def setUp(self):
+        industryknowledge.reset_cache()
+
+    def tearDown(self):
+        industryknowledge.reset_cache()
+
+    def _restaurant(self):
+        from app import departments
+        return {
+            e["key"]: e for e in departments.specialists().values()
+            if e.get("dept_key") == "restaurant"
+        }
+
+    def _block(self, key):
+        e = self._restaurant()[key]
+        return industryknowledge.block_for("restaurant", " ".join(
+            str(x) for x in (e.get("name"), e.get("group"), e.get("duty"), e.get("desc")) if x),
+            key)
+
+    def test_cards_are_complete_and_fit_the_budget(self):
+        cards = industryknowledge.get("restaurant").get("role_cards") or {}
+        roster = self._restaurant()
+        for key in BATCH1_CARD_KEYS:
+            card = cards.get(key)
+            self.assertIsInstance(card, dict, key)
+            self.assertIn(key, roster, key)
+            self.assertGreaterEqual(len(card.get("frames") or []), 3, key)
+            self.assertGreaterEqual(len(card.get("ask") or []), 3, key)
+            self.assertGreaterEqual(len(card.get("deliverable") or []), 3, key)
+            self.assertTrue(card.get("terms"), key)
+            self.assertTrue(card.get("redlines"), key)
+            self.assertTrue(str(card.get("example") or "").strip(), key)
+            # 交付物里至少有一张带列的表,不能只写名词
+            self.assertTrue(any("｜" in row for row in card["deliverable"]), key)
+            # 示例里的金额、比例、温度一律用〔〕占位,不放无来源的真实数值
+            bare = re.sub(r"〔[^〕]*〕", "", card["example"])
+            self.assertIsNone(re.search(r"\d\s*(%|元|℃|°)", bare), key)
+            text = industryknowledge.role_card_text(card)
+            self.assertTrue(text, key)
+            self.assertLessEqual(len(text), industryknowledge.MAX_CARD_CHARS, key)
+        for key in cards:
+            self.assertIn(key, roster, f"深挖卡指向不存在的员工 {key}")
+
+    def test_card_only_goes_to_its_owner(self):
+        mine = self._block("17-haccp-plan-builder")
+        self.assertIn("岗位深挖卡", mine)
+        self.assertIn("关键控制点计划表", mine)
+        other = self._block("18-time-temperature-control")
+        self.assertNotIn("关键控制点计划表", other)
+        self.assertIn("温控风险清单", other)
+        self.assertNotIn("岗位深挖卡", self._block("40-restaurant-brand-voice-menu-copy"))
+
+    def test_card_survives_truncation_and_block_stays_bounded(self):
+        for key in BATCH1_CARD_KEYS:
+            block = self._block(key)
+            self.assertIn("待老板补充", block, key)
+            self.assertLess(len(block), industryknowledge.MAX_BLOCK_CHARS + 600, key)
+
+    def test_ask_list_becomes_a_to_supply_list_not_a_conversation(self):
+        text = industryknowledge.role_card_text({"ask": ["问一", "问二"]})
+        self.assertIn("待老板补充", text)
+        self.assertIn("正文先按显著标注的假设做完", text)
+
+    def test_oversized_or_malformed_card_is_dropped(self):
+        self.assertEqual("", industryknowledge.role_card_text({}))
+        self.assertEqual("", industryknowledge.role_card_text({"frames": "不是列表"}))
+        huge = {"frames": ["很长" * 900]}
+        self.assertEqual("", industryknowledge.role_card_text(huge))
+
+    def test_playbooks_match_the_department_not_word_overlap(self):
+        """改前:HACCP 岗拿到一店三效、时间温度岗拿到企微私域。改后按部门对口。"""
+        expected = {
+            "17-haccp-plan-builder": "食安日管控、周排查、月调度",
+            "18-time-temperature-control": "食安日管控、周排查、月调度",
+            "27-demand-forecast-replenishment": "订货、验收、盘点三本账闭环",
+            "50-prime-cost-unit-pnl": "单店利润表逐行归因",
+            "04-site-selection-lease-model": "开店筹备：先算账再签约再倒排",
+            "34-kitchen-station-expediting-flow": "高峰保障：餐前备、餐中控、餐后盘",
+            "55-multi-store-sop-benchmarking": "多店复制：样板店到巡店闭环",
+            "45-promotion-economics-experiment": "活动与促销先算账",
+        }
+        for key, book in expected.items():
+            block = self._block(key)
+            self.assertIn("▶ " + book, block, key)
+        for key in ("17-haccp-plan-builder", "18-time-temperature-control",
+                    "19-sanitation-ssop", "22-supplier-receiving-compliance"):
+            block = self._block(key)
+            self.assertNotIn("▶ 一店三效诊断", block, key)
+            self.assertNotIn("▶ 企微私域", block, key)
+            self.assertNotIn("▶ 菜品结构与大小份设计", block, key)
+
+    def test_every_restaurant_role_has_a_matched_playbook(self):
+        data = industryknowledge.get("restaurant")
+        assigned = {}
+        for book in data.get("playbooks") or []:
+            self.assertFalse(book.get("for_roles") and book.get("owners"), book["name"])
+            for key in book.get("for_roles") or []:
+                assigned.setdefault(key, []).append(book["name"])
+        owners = {k for b in data["playbooks"] for k in b.get("owners") or []}
+        for key in self._restaurant():
+            self.assertTrue(key in assigned or key in owners, key)
+            # 总方法论 1 套 + 对口最多 2 套,不超过注入上限
+            self.assertLessEqual(len(assigned.get(key, [])),
+                                 industryknowledge.MAX_PLAYBOOKS - 1, key)
 
 
 if __name__ == "__main__":

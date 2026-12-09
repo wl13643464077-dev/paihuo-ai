@@ -15,6 +15,11 @@
 - playbooks 实战方法论(可选):一线顾问把生意做起来的打法,每条是「先做什么、
             盯哪些数、怎么追」的步骤;core=true 的总方法论每个员工都带,
             其余按岗位相关性挑选。只写做法与口径,不写无来源的数值
+- role_cards 岗位深挖卡(可选):按员工 key 一人一张,只注入给本人。六块:
+            frames 判断框架 / ask 资料不全时的追问 / deliverable 交付物结构 /
+            terms 本岗位行话与口径 / redlines 红线 / example 合格片段示例
+- 方法论对口:非总方法论可带 for_roles(员工 key 列表),列在里面的员工固定带这套,
+            不再按词面重合去猜(词面猜会把营收打法发给食安、供应链岗位)
 
 注入纪律(见 discipline_note):参考区间只是校准起点,与老板提供的实际数据冲突时
 以实际数据为准,超出适用范围不得套用。这与手册自身"禁止无来源行业基准"的要求一致。
@@ -41,6 +46,9 @@ MAX_COMPLIANCE = 6
 MAX_PITFALLS = 6
 MAX_PLAYBOOKS = 3
 MAX_BLOCK_CHARS = 5600
+# 岗位深挖卡是本岗位专属内容,排在知识块最前且不参与截断;超长的卡整张不注入。
+MAX_CARD_CHARS = 1400
+ROLE_CARD_LIST_FIELDS = ("frames", "ask", "deliverable", "terms", "redlines")
 
 _cache: dict | None = None
 
@@ -129,13 +137,69 @@ def _rank_text(items: list, query: set, limit: int) -> list:
     return picked[:limit]
 
 
+def role_card(industry_key: str, employee_key: str) -> dict:
+    """某位员工的岗位深挖卡;没有或格式不对时返回空 dict。"""
+    cards = get(industry_key).get("role_cards")
+    card = cards.get(str(employee_key or "")) if isinstance(cards, dict) else None
+    return card if isinstance(card, dict) else {}
+
+
+def _card_lines(card: dict, field: str) -> list:
+    value = card.get(field)
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item or "").strip()]
+
+
+def role_card_text(card: dict) -> str:
+    """把深挖卡渲染成提示词段落。
+
+    任务是一次性交付、不能来回对话,所以「追问」落成交付末尾的待补充清单:
+    正文照常按标注的假设做完,缺的资料用卡里的问法列给老板。
+    """
+    if not card:
+        return ""
+    parts = []
+    frames = _card_lines(card, "frames")
+    if frames:
+        parts.append("判断框架(先按这个顺序判断,再动手写方案):\n"
+                     + "\n".join(f"- {x}" for x in frames))
+    ask = _card_lines(card, "ask")
+    if ask:
+        parts.append(
+            "资料不全时的追问(老板已给的不问;缺的在交付末尾「待老板补充」里"
+            "照下面的问法列出,正文先按显著标注的假设做完):\n"
+            + "\n".join(f"- {x}" for x in ask))
+    deliverable = _card_lines(card, "deliverable")
+    if deliverable:
+        parts.append("交付物结构(正文按这个骨架组织,表格的列不要少):\n"
+                     + "\n".join(f"- {x}" for x in deliverable))
+    terms = _card_lines(card, "terms")
+    if terms:
+        parts.append("本岗位行话与口径:" + "、".join(terms))
+    redlines = _card_lines(card, "redlines")
+    if redlines:
+        parts.append("本岗位红线:\n" + "\n".join(f"- {x}" for x in redlines))
+    example = str(card.get("example") or "").strip()
+    if example:
+        parts.append(
+            "合格片段示例(只示意写法与颗粒度,〔〕内是占位,必须换成老板给的"
+            "真实数据,不得照抄):" + example)
+    if not parts:
+        return ""
+    text = ("【你的岗位深挖卡(本岗位专属,优先于下面的通用行业资料)】\n"
+            + "\n".join(parts))
+    return text if len(text) <= MAX_CARD_CHARS else ""
+
+
 def _playbooks(data: dict, query: set, employee_key: str = "") -> tuple[list, list]:
     """返回(要注入的方法论, 要转交的专项)。
 
     - core=true 的总方法论每个员工都带;
     - 带 owners 的专项方法论只给负责人(owners 里的员工 key),负责人一定带上;
       其他员工碰到相关话题时只得到一句「转交给谁」,不分摊这块活;
-    - 其余方法论按岗位相关性补足到上限。
+    - 本岗位出现在某些方法论的 for_roles 里时,只带这些对口方法论,不再按词面猜;
+    - 没有指定时,其余方法论按岗位相关性补足到上限。
     """
     books = [b for b in (data.get("playbooks") or [])
              if isinstance(b, dict) and b.get("name") and b.get("steps")]
@@ -152,7 +216,12 @@ def _playbooks(data: dict, query: set, employee_key: str = "") -> tuple[list, li
     room = max(0, MAX_PLAYBOOKS - len(core) - len(mine))
     scored = sorted(((score(b), -i, b) for i, b in enumerate(rest)),
                     key=lambda x: (x[0], x[1]), reverse=True)
-    picked = core + mine + [b for s, _p, b in scored if s > 0][:room]
+    named = [b for b in rest
+             if employee_key and employee_key in (b.get("for_roles") or [])]
+    if named:
+        picked = core + mine + named[:room]
+    else:
+        picked = core + mine + [b for s, _p, b in scored if s > 0][:room]
     handoffs = [b for b in owned if b not in mine and score(b) > 0]
     return picked, handoffs
 
@@ -186,6 +255,8 @@ def block_for(industry_key: str, role_text: str = "", employee_key: str = "") ->
             lines.append(line)
         parts.append("【本行业核心指标与计算口径】\n" + "\n".join(lines))
 
+    card = role_card(industry_key, employee_key)
+    card_text = role_card_text(card)
     books, handoffs = _playbooks(data, query, str(employee_key or ""))
     if books:
         lines = []
@@ -267,11 +338,14 @@ def block_for(industry_key: str, role_text: str = "", employee_key: str = "") ->
             + "\n".join(f"- {p}" for p in pitfalls)
         )
 
-    if not parts:
+    if not parts and not card_text:
         return ""
     body = "\n\n".join(parts)
-    if len(body) > MAX_BLOCK_CHARS:
-        body = body[:MAX_BLOCK_CHARS].rsplit("\n", 1)[0]
+    room = MAX_BLOCK_CHARS - len(card_text)
+    if len(body) > room:
+        body = body[:room].rsplit("\n", 1)[0]
+    if card_text:
+        body = card_text + ("\n\n" + body if body else "")
     name = data.get("name") or industry_key
     return (
         f"\n【{name}·行业知识底座】\n"
