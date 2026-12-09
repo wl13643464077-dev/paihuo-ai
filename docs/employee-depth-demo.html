@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 专家深挖对照</title>
+<meta name="claude:search" content="餐饮 AI 专家能力升级的改前改后对照页。上方用条形图对比 62 位餐饮专家拿到的实战方法论分布，下方三位专家逐一展示改前提示词要点、改后的判断框架、追问清单和交付物结构，并用同一个老板问题对比改前改后的交付示意。像一张后厨出品单对照表。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a before/after review for the owner, newspaper-desk calm
+   IDEA a kitchen order ticket: each expert is a ticket, before vs after printed side by side
+   PICTURE the routing chart: which method each of 62 experts got, before (grey) vs after (chili)
+   COLOUR white ground, soy-black ink, chili red accent, warm grey for "before"
+   TYPE Noto Serif SC 900 titles + Noto Sans SC body
+   LAYOUT title band, chart full width; per expert a two-column ticket; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141110);--ink:light-dark(#1d1714,#f1ebe6);--mute:light-dark(#6f6660,#a99f98);--rule:light-dark(#e3ddd8,#332c28);--old:light-dark(#b9b0a8,#5c534d);--hot:light-dark(#c8281e,#ff6a55);--panel:light-dark(#f7f3ef,#1d1816);--tag:light-dark(#fbe9e6,#3a1d19)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;line-height:1.15;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,48px)}
+h2{font-size:clamp(24px,3vw,34px)}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;margin-top:16px}
+.note{font-size:14px;color:var(--mute)}
+.top{border-bottom:6px solid var(--hot)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:16px;margin-top:28px}
+.fig1{border-top:1px solid var(--ink);padding-top:10px}
+.fig1 b{display:block;font:900 clamp(30px,4vw,42px)/1 "Noto Serif SC",serif;color:var(--hot);white-space:nowrap}
+.fig1 span{font-size:14px;color:var(--mute)}
+.chart{margin-top:24px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;margin-bottom:12px}
+.legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:middle}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 14px;padding:7px 0;border-bottom:1px solid var(--rule);align-items:center}
+.row .n{font-size:14px}
+.bars{display:grid;gap:3px}
+.bar{height:11px;display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+.bar u{display:block;height:11px;text-decoration:none;flex:none}
+.b0 u{background:var(--old)}
+.b1 u{background:var(--hot)}
+.bar em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.toc{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font-size:15px}
+.toc a{color:var(--hot)}
+.case{border-top:1px solid var(--rule)}
+.who{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.who small{font-size:14px;color:var(--mute)}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--tag);color:var(--hot);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.tk{background:var(--panel);border:1px solid var(--rule);padding:18px 20px;border-radius:4px}
+.tk.new{border-top:4px solid var(--hot)}
+.tk.old{border-top:4px solid var(--old)}
+.tk h3 span{font-weight:400;color:var(--mute);font-size:14px;margin-left:6px}
+.tk ul,.tk ol{margin:0 0 12px;padding-left:1.3em}
+.tk li{margin:3px 0}
+.lab{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 4px}
+.q{margin-top:26px;padding:16px 20px;border-left:4px solid var(--ink);background:var(--panel);font-size:17px}
+.q b{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 12px}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:700}
+.sample{font-size:13px;color:var(--hot);font-weight:700;margin-bottom:8px}
+.bad{color:var(--mute)}
+.same{margin-top:18px;padding:14px 18px;border:1px dashed var(--old);border-radius:4px}
+.foot{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>食安、供应链专家不再拿营收打法干活</h1>
+<p class="lede">第一批深挖：16 位食安与供应链专家每人一张岗位深挖卡，62 位餐饮专家的实战方法论按部门对口。下面用三位专家，对比同一个老板问题在改前改后分别会怎么答。</p>
+<p class="note">交付示例全部是手写示意，不是模型真跑出来的：改前一栏是按旧提示词结构推测的典型偏差，改后一栏是按新深挖卡结构写的样子；本机没配大模型，效果没有实测。改动在分支 feat/employee-depth-v1，未上线。</p>
+<div class="figs">
+<div class="fig1"><b>51 → 5</b><span>拿到「一店三效诊断」的专家人数</span></div>
+<div class="fig1"><b>0 → 15</b><span>拿到食安方法论的专家人数</span></div>
+<div class="fig1"><b>16 人</b><span>本批已有岗位深挖卡（食安 9、供应链 7）</span></div>
+<div class="fig1"><b>0 处</b><span>岗位手册改动，员工身份不变</span></div>
+</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>改前大多数人被发到同两套打法</h2>
+<p>每条是一套实战方法论，条长是 62 位餐饮专家里拿到它的人数。改前按「岗位描述和方法论的字面重合」去猜，改后每套方法论写明适用岗位。</p>
+<div class="chart">
+<div class="legend"><span><i style="background:var(--old)"></i>改前</span><span><i style="background:var(--hot)"></i>改后</span></div>
+<div id="rows"></div>
+</div>
+<nav class="toc"><a href="#c118">秦温控 · 时间温度全过程控制</a><a href="#c129">金盘点 · 库存差异与损耗分析</a><a href="#c3001">韩满座 · 包房经营经理（对照）</a></nav>
+</div></section>
+
+<section class="band case" id="c118"><div class="wrap">
+<div class="who"><h2>🌡️ 秦温控</h2><small>时间温度全过程控制 · 食安与合规部</small><span class="pill">改动最大</span></div>
+<p>手册本身写得很严谨：限值要有出处、红外测温只能筛查、复热不能掩盖失控。问题在两处：配给它的实战方法论是「菜品结构与大小份」和「企微私域 VIP 运营」，和温控毫无关系；手册里没有资料不全时该问什么，交付物也只有名字没有表样。</p>
+<div class="two">
+<div class="tk old"><h3>改前<span>提示词里有什么</span></h3>
+<div class="lab">实战方法论</div><ul><li>经营落地四步闭环（人人都带）</li><li class="bad">菜品结构与大小份设计</li><li class="bad">企微私域与 VIP 客户运营</li></ul>
+<div class="lab">追问</div><p>无，只有「必要输入」名词清单。</p>
+<div class="lab">交付物</div><p>「限值登记表」「监控表」「决策树」等 5 个名称，没有列。</p>
+</div>
+<div class="tk new"><h3>改后<span>多了什么</span></h3>
+<div class="lab">实战方法论</div><ul><li>经营落地四步闭环</li><li>食安日管控、周排查、月调度</li></ul>
+<div class="lab">判断框架</div><ol><li>先列出温度一失控就出事的环节：冷藏冷冻、解冻、烹调、热保、冷却、复热、外卖</li><li>每个环节问：标准在哪、靠什么测、谁什么时候测</li><li>记录要看真不真：连续同数、全是整点、从不超标都可疑</li><li>超标处理的是这一批菜，不只是把冰箱调回来</li></ol>
+<div class="lab">追问清单</div><ul><li>几台冰箱、冷库、保温台？有没有温度计？</li><li>哪些菜是提前做好、冷却后再加热出的？</li><li>温度谁记、一天记几次？能拍一页记录吗？</li><li>以前出过冰箱坏、停电或被查温度不合格吗？</li></ul>
+<div class="lab">交付物结构</div><p>温控风险清单（环节｜设备｜标准及出处｜怎么测｜缺口）→ 可打印的每日记录表 → 超标处置流程 → 校准安排 → 待老板补充</p>
+</div>
+</div>
+<div class="q"><b>同一个老板问题</b>上周市场监管来检查，说我们冰箱温度记录不规范，下周复查，怎么办？</div>
+<div class="two">
+<div class="tk old"><h3>改前交付<span>按旧结构手写示意</span></h3>
+<p class="sample">示意，非模型产出</p>
+<p><b># 冷链温控体系建设方案</b></p>
+<p>一、建立时间温度限值登记表，明确官方来源与版本……二、制定最不利工况验证方案……三、建立温度计校准程序……</p>
+<p>结合一店三效思路，建议同步盘点包房、散台、外卖三条线的温控风险；可通过企微私域向 VIP 顾客传递食安承诺，提升信任……</p>
+<p class="bad">问题：方向对但离老板太远，一周后复查要交什么没讲；混进了营收打法；没说缺哪些资料。</p>
+</div>
+<div class="tk new"><h3>改后交付<span>按新结构手写示意</span></h3>
+<p class="sample">示意，非模型产出；数字为占位</p>
+<p><b># 下周复查前，先把冰箱温度记录补成能查的样子</b></p>
+<div class="scroll"><table><tr><th>环节</th><th>设备</th><th>现在怎么测</th><th>缺口</th></tr>
+<tr><td>冷藏</td><td>2 号立式冰箱</td><td>早上看一次门上温度计</td><td>只记一次、温度计没校准</td></tr>
+<tr><td>冷冻</td><td>冷库</td><td>不记</td><td>无记录</td></tr></table></div>
+<p>本周动作：厨师长今天起开档、午高峰后、收档各记一次；周三前校准温度计；复查当天把本周记录和校准单一起给检查人员。</p>
+<p><b>待老板补充</b>：店里一共几台冰箱冷库？上周检查单能拍照发一下吗？</p>
+</div>
+</div>
+</div></section>
+
+<section class="band case" id="c129"><div class="wrap">
+<div class="who"><h2>📉 金盘点</h2><small>库存差异与损耗分析 · 供应链与库存部</small><span class="pill">补结构</span></div>
+<p>改前拿到的「成本数字化管控」是对口的，另一套「一店三效诊断」不对口。手册把差异来源和红线写得很全（不对个人下盗窃结论），缺的是老板一句话进来时先问什么、差异拆解表长什么样。</p>
+<div class="two">
+<div class="tk old"><h3>改前<span>提示词里有什么</span></h3>
+<div class="lab">实战方法论</div><ul><li>经营落地四步闭环</li><li>成本数字化管控（出成率与能耗）</li><li class="bad">一店三效诊断（包房/散台/外卖）</li></ul>
+<div class="lab">交付物</div><p>「库存数据质量和勾稽状态表」「差异桥接」等 7 个名称。</p>
+</div>
+<div class="tk new"><h3>改后<span>多了什么</span></h3>
+<div class="lab">实战方法论</div><ul><li>经营落地四步闭环</li><li>成本数字化管控（出成率与能耗）</li><li>订货、验收、盘点三本账闭环</li></ul>
+<div class="lab">判断框架</div><ol><li>先确认能不能对账：盘点日期、单位、毛利卡版本、进价同一期</li><li>差异拆五块：进价、出成、份量、报损未登记、领用未记录</li><li>有证据才下结论，解释不了的写「待查」，不说成被偷</li></ol>
+<div class="lab">追问清单</div><ul><li>能给期初盘点、本期进货、期末盘点和本期菜品销量吗？</li><li>毛利卡是最新的吗？</li><li>报损、员工餐、赠送单独登记了吗？</li></ul>
+<div class="lab">交付物结构</div><p>结论 → 差异拆解表（品项｜理论｜实际｜进价｜出成｜份量｜报损未登记｜待查）→ 证据与待查 → 整改动作 → 待老板补充</p>
+</div>
+</div>
+<div class="q"><b>同一个老板问题</b>这个月牛肉成本比上个月多了八千多，是不是有人拿东西了？</div>
+<div class="two">
+<div class="tk old"><h3>改前交付<span>按旧结构手写示意</span></h3>
+<p class="sample">示意，非模型产出</p>
+<p><b># 牛肉库存差异分析报告</b></p>
+<p>建议建立库存数据质量与勾稽状态表，完成实际耗用与理论耗用桥接……同时按一店三效拆分包房、散台、外卖三条线的牛肉消耗……</p>
+<p class="bad">问题：框架完整但没回答「是不是有人拿」，也没说拿到哪几张表就能算清。</p>
+</div>
+<div class="tk new"><h3>改后交付<span>按新结构手写示意</span></h3>
+<p class="sample">示意，非模型产出；数字为占位</p>
+<p><b># 八千多先拆成五块，现在还不能说是有人拿</b></p>
+<div class="scroll"><table><tr><th>来源</th><th>怎么算</th><th>现状</th></tr>
+<tr><td>进价涨了</td><td>本月进价 − 上月进价 × 用量</td><td>可算</td></tr>
+<tr><td>出成掉了</td><td>实测净料率对比毛利卡</td><td>待实测</td></tr>
+<tr><td>份量给多</td><td>抽称 10 份</td><td>待抽称</td></tr>
+<tr><td>报损未登记</td><td>对报损本</td><td>待查</td></tr>
+<tr><td>解释不了</td><td>剩余部分</td><td>待查，不下结论</td></tr></table></div>
+<p><b>待老板补充</b>：两个月的牛肉进货单、月底盘点表、牛肉菜品销量。</p>
+</div>
+</div>
+</div></section>
+
+<section class="band case" id="c3001"><div class="wrap">
+<div class="who"><h2>🥂 韩满座</h2><small>包房经营经理 · AI 场景专岗</small><span class="pill">对照：本批不改</span></div>
+<p>11 月「餐饮实战方法论升级」新加的专岗，已经有专属方法论（预订 → 预点餐 → 预定菜，只派给它），步骤写到「按商务宴请、家宴、朋友聚餐和预算分档出推荐菜单，写清毛利额」这个颗粒度，交付物是「包房 × 餐段诊断表」这类可直接用的表。本批深挖卡就是向这个水准看齐，它自己这次不改。</p>
+<div class="same">
+<div class="lab">它为什么算好</div>
+<ul><li>方法论只派给它，其他专家碰到包房话题只写「转交包房经营经理」</li><li>每步写到能执行：谁、看什么数、怎么改</li><li>交付物带结构：诊断表、话术与责任人表、分档预点餐菜单（含毛利额）</li><li>它还缺的：资料不全时的追问清单、合格示例，放在下一批补</li></ul>
+</div>
+</div></section>
+
+<footer class="band case"><div class="wrap foot">
+<p>怎么验证的：新增 7 个测试，检查 16 张卡六块齐全、只注入给本人、不被截断、示例里的金额比例温度只用占位，62 人都有对口方法论且不超注入上限。没验证的：加卡之后模型实际产出是否更好。</p>
+<p>下一批计划：财务数据 8、开店筹备 7、门店运营 9、品牌增长 7、菜单研发 8，加超级店长和两位场景专岗的追问清单。</p>
+</div></footer>
+
+<script>
+{
+const data=[
+["一店三效诊断（包房/散台/外卖）",51,5],
+["菜品结构与大小份设计",35,7],
+["周会月会复盘与执行追踪",15,5],
+["成本数字化管控（出成率与能耗）",8,7],
+["外卖与团购平台运营",6,3],
+["企微私域与 VIP 客户运营",6,4],
+["食安日管控、周排查、月调度",0,15],
+["高峰保障：餐前备、餐中控、餐后盘",0,10],
+["订货、验收、盘点三本账闭环",0,9],
+["单店利润表逐行归因",0,8],
+["开店筹备：先算账再签约再倒排",0,7],
+["活动与促销先算账",0,5],
+["多店复制：样板店到巡店闭环",0,5],
+["包房经营（只给包房经营经理）",1,1],
+["日薪日效与千分制考核（只给绩效考核官）",1,1]];
+const max=62;
+const pct=v=>Math.max(v?1.2:0,v/max*88).toFixed(1);
+document.getElementById("rows").innerHTML=data.map(([n,a,b])=>
+`<div class="row"><div class="n">${n}</div><div class="bars"><div class="bar b0"><u style="width:${pct(a)}%"></u><em>${a}</em></div><div class="bar b1"><u style="width:${pct(b)}%"></u><em>${b}</em></div></div></div>`).join("");
+}
+</script>
+</body>
+</html>
